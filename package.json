@@ -1,0 +1,20 @@
+{
+  "name": "galley-graph",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A local, hand-drawn graph builder that uses Galley's sketch kit.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs --open",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "author": "Cyrus David Pastelero",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cyruspastelero/galley-graph.git"
+  }
+}

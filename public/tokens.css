@@ -1,0 +1,230 @@
+:root {
+  color-scheme: light;
+
+  --background-100: hsl(0 0% 100%);
+  --background-200: hsl(0 0% 98%);
+
+  --gray-100: hsl(0 0% 95%);
+  --gray-200: hsl(0 0% 92%);
+  --gray-300: hsl(0 0% 90%);
+  --gray-400: hsl(0 0% 92%);
+  --gray-500: hsl(0 0% 79%);
+  --gray-600: hsl(0 0% 66%);
+  --gray-700: hsl(0 0% 56%);
+  --gray-800: hsl(0 0% 49%);
+  --gray-900: hsl(0 0% 30%);
+  --gray-1000: hsl(0 0% 9%);
+
+  --blue-100: hsl(212 100% 97%);
+  --blue-200: hsl(210 100% 96%);
+  --blue-300: hsl(210 100% 94%);
+  --blue-400: hsl(209 100% 90%);
+  --blue-500: hsl(209 100% 80%);
+  --blue-600: hsl(208 100% 66%);
+  --blue-700: hsl(212 100% 48%);
+  --blue-800: hsl(212 100% 41%);
+  --blue-900: hsl(211 100% 42%);
+  --blue-1000: hsl(211 100% 15%);
+
+  --red-100: hsl(0 100% 97%);
+  --red-200: hsl(0 100% 96%);
+  --red-300: hsl(0 100% 95%);
+  --red-400: hsl(0 90% 92%);
+  --red-500: hsl(0 82% 85%);
+  --red-600: hsl(359 90% 71%);
+  --red-700: hsl(358 75% 59%);
+  --red-800: hsl(358 70% 52%);
+  --red-900: hsl(358 66% 48%);
+  --red-1000: hsl(355 49% 15%);
+
+  --amber-100: hsl(39 100% 95%);
+  --amber-200: hsl(44 100% 92%);
+  --amber-300: hsl(43 96% 90%);
+  --amber-400: hsl(42 100% 78%);
+  --amber-500: hsl(38 100% 71%);
+  --amber-600: hsl(36 90% 62%);
+  --amber-700: hsl(39 100% 57%);
+  --amber-800: hsl(35 100% 52%);
+  --amber-900: hsl(30 100% 32%);
+  --amber-1000: hsl(20 79% 17%);
+
+  --green-100: hsl(120 60% 96%);
+  --green-200: hsl(120 60% 95%);
+  --green-300: hsl(120 60% 91%);
+  --green-400: hsl(122 60% 86%);
+  --green-500: hsl(124 60% 75%);
+  --green-600: hsl(125 60% 64%);
+  --green-700: hsl(131 41% 46%);
+  --green-800: hsl(132 43% 39%);
+  --green-900: hsl(133 50% 32%);
+  --green-1000: hsl(128 29% 15%);
+
+  --purple-100: hsl(276 100% 97%);
+  --purple-200: hsl(277 87% 97%);
+  --purple-300: hsl(274 78% 95%);
+  --purple-400: hsl(276 71% 92%);
+  --purple-500: hsl(274 70% 82%);
+  --purple-600: hsl(273 72% 73%);
+  --purple-700: hsl(272 51% 54%);
+  --purple-800: hsl(272 47% 45%);
+  --purple-900: hsl(274 71% 43%);
+  --purple-1000: hsl(276 100% 15%);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background-100: hsl(0 0% 4%);
+  --background-200: hsl(0 0% 0%);
+
+  --gray-100: hsl(0 0% 10%);
+  --gray-200: hsl(0 0% 12%);
+  --gray-300: hsl(0 0% 16%);
+  --gray-400: hsl(0 0% 18%);
+  --gray-500: hsl(0 0% 27%);
+  --gray-600: hsl(0 0% 53%);
+  --gray-700: hsl(0 0% 56%);
+  --gray-800: hsl(0 0% 49%);
+  --gray-900: hsl(0 0% 63%);
+  --gray-1000: hsl(0 0% 93%);
+
+  --blue-100: hsl(216 50% 12%);
+  --blue-200: hsl(214 59% 15%);
+  --blue-300: hsl(213 71% 20%);
+  --blue-400: hsl(212 78% 23%);
+  --blue-500: hsl(211 86% 27%);
+  --blue-600: hsl(206 100% 50%);
+  --blue-700: hsl(212 100% 48%);
+  --blue-800: hsl(212 100% 41%);
+  --blue-900: hsl(210 100% 66%);
+  --blue-1000: hsl(206 100% 96%);
+
+  --red-100: hsl(357 37% 12%);
+  --red-200: hsl(357 46% 16%);
+  --red-300: hsl(356 54% 22%);
+  --red-400: hsl(357 55% 26%);
+  --red-500: hsl(357 60% 32%);
+  --red-600: hsl(358 75% 59%);
+  --red-700: hsl(358 75% 59%);
+  --red-800: hsl(358 69% 52%);
+  --red-900: hsl(358 100% 69%);
+  --red-1000: hsl(353 90% 96%);
+
+  --amber-100: hsl(35 100% 8%);
+  --amber-200: hsl(32 100% 10%);
+  --amber-300: hsl(33 100% 15%);
+  --amber-400: hsl(35 100% 17%);
+  --amber-500: hsl(35 91% 22%);
+  --amber-600: hsl(39 85% 49%);
+  --amber-700: hsl(39 100% 57%);
+  --amber-800: hsl(35 100% 52%);
+  --amber-900: hsl(39 90% 50%);
+  --amber-1000: hsl(40 94% 93%);
+
+  --green-100: hsl(136 50% 9%);
+  --green-200: hsl(137 50% 12%);
+  --green-300: hsl(136 50% 14%);
+  --green-400: hsl(135 70% 16%);
+  --green-500: hsl(135 70% 23%);
+  --green-600: hsl(135 70% 34%);
+  --green-700: hsl(131 41% 46%);
+  --green-800: hsl(132 43% 39%);
+  --green-900: hsl(131 43% 57%);
+  --green-1000: hsl(136 73% 94%);
+
+  --purple-100: hsl(283 30% 12%);
+  --purple-200: hsl(281 38% 16%);
+  --purple-300: hsl(279 44% 23%);
+  --purple-400: hsl(277 46% 28%);
+  --purple-500: hsl(274 49% 35%);
+  --purple-600: hsl(272 51% 54%);
+  --purple-700: hsl(272 51% 54%);
+  --purple-800: hsl(272 47% 45%);
+  --purple-900: hsl(275 80% 71%);
+  --purple-1000: hsl(281 73% 96%);
+}
+
+/* Roles shared by the workspace and document. */
+:root {
+  --sans: "Geist Variable", system-ui, sans-serif;
+  --mono: "Geist Mono Variable", ui-monospace, monospace;
+  --page: var(--background-100);
+  --subtle: var(--background-200);
+  --hover: var(--gray-100);
+  --selected: var(--gray-200);
+  --active: var(--gray-300);
+  --rule: var(--gray-400);
+  --rule-hover: var(--gray-500);
+  --rule-active: var(--gray-600);
+  --muted: var(--gray-900);
+  --ink: var(--gray-1000);
+  --selection: var(--blue-400);
+  --change: var(--blue-700);
+  --unread: var(--blue-700);
+  --link: var(--blue-900);
+  --live: var(--green-900);
+  --danger: var(--red-800);
+  --on-danger: var(--background-100);
+  --diagram-paper: var(--background-100);
+
+  --focus: 0 0 0 2px var(--page), 0 0 0 4px var(--change);
+  --focus-inset: inset 0 0 0 2px var(--page), inset 0 0 0 4px var(--change);
+  --shadow-ring: #00000014;
+  --menu-shadow: 0 0 0 1px var(--shadow-ring), 0 1px 1px #00000005,
+    0 4px 8px -4px #0000000a, 0 16px 24px -8px #0000000f;
+  --modal-shadow: 0 0 0 1px var(--shadow-ring), 0 1px 1px #00000005,
+    0 8px 16px -4px #0000000a, 0 24px 32px -8px #0000000f;
+  --overlay: rgb(0 0 0 / 32%);
+  --ease: cubic-bezier(.175, .885, .32, 1.1);
+}
+
+:root[data-theme="dark"] {
+  --selection: var(--blue-500);
+  --change: var(--blue-900);
+  --on-danger: hsl(0 0% 100%);
+  --diagram-paper: hsl(0 0% 100%);
+  --shadow-ring: #ffffff25;
+}
+
+/* Assign roles on each element so a nested badge never inherits a panel's hue. */
+.status {
+  --badge: var(--gray-200);
+  --tone: var(--gray-900);
+}
+.panel-info,
+.status-blue {
+  --panel: var(--blue-100);
+  --edge: var(--blue-400);
+  --tone: var(--blue-900);
+  --badge: var(--blue-200);
+}
+.panel-success,
+.status-green {
+  --panel: var(--green-100);
+  --edge: var(--green-400);
+  --tone: var(--green-900);
+  --badge: var(--green-200);
+}
+.panel-note,
+.status-purple {
+  --panel: var(--purple-100);
+  --edge: var(--purple-400);
+  --tone: var(--purple-900);
+  --badge: var(--purple-200);
+}
+.panel-warning,
+.status-yellow,
+[data-level="warning"] {
+  --panel: var(--amber-100);
+  --edge: var(--amber-400);
+  --tone: var(--amber-900);
+  --badge: var(--amber-200);
+}
+.panel-error,
+.status-red,
+[role="alert"] {
+  --panel: var(--red-100);
+  --edge: var(--red-400);
+  --tone: var(--red-900);
+  --badge: var(--red-200);
+}
