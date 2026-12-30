@@ -121,7 +121,7 @@ export function parseGraph(source) {
     throw new Error(`The file is not valid JSON: ${error.message}`, { cause: error })
   }
   if (!raw || !Array.isArray(raw.nodes) || !Array.isArray(raw.edges)) throw new Error('This is not a Galley Graph file.')
-  if (raw.version !== 1) throw new Error(`This file uses version ${raw.version}. This app reads version 1.`)
+  if (raw.version !== 1) throw new Error(`This file uses ${Number.isFinite(raw.version) ? `version ${raw.version}` : 'an unknown version'}. This app reads version 1.`)
   const nodes = raw.nodes.map((node, i) => check(node, NODE_RULES, `Node ${i + 1}`))
   const edges = raw.edges.map((edge, i) => check(edge, EDGE_RULES, `Arrow ${i + 1}`))
   const nodeIds = new Set(nodes.map(node => node.id))

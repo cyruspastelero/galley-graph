@@ -13,6 +13,9 @@ const types = {
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2'
 }
 
+/** Keeps text from a file or an address from steering the terminal. */
+export const printable = text => String(text).replace(/\p{Cc}/gu, letter => `\\u${letter.charCodeAt(0).toString(16).padStart(4, '0')}`)
+
 async function bodyOf(request) {
   const parts = []
   let size = 0
@@ -69,7 +72,7 @@ export function createApp(folder) {
     } catch (error) {
       if (error instanceof LibraryError) return sendJson(error.status, { problem: error.message })
       if (error.code === 'ENOENT' || error.code === 'EISDIR') return send(404, 'Not found.')
-      console.error(`${request.method} ${JSON.stringify(path)} failed: ${error.message}`)
+      console.error(printable(`${request.method} ${path} failed: ${error.message}`))
       sendJson(500, { problem: 'Galley Graph could not use its folder. The terminal shows why.' })
     }
   })

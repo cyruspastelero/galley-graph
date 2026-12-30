@@ -50,7 +50,11 @@ export function openLibrary(folder) {
     async read(id) {
       const text = await readText(id)
       if (text === null) throw new LibraryError(404, 'That graph is not in the folder any more.')
-      return { graph: parseGraph(text), version: versionOf(text) }
+      try {
+        return { graph: parseGraph(text), version: versionOf(text) }
+      } catch (error) {
+        throw new LibraryError(422, `${id}${ENDING} cannot be opened. ${error.message}`)
+      }
     },
     save: (id, raw, version) => inTurn(async () => {
       let text

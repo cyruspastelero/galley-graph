@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createApp } from '../server.mjs'
+import { createApp, printable } from '../server.mjs'
 import { emptyGraph } from '../public/src/model.js'
 
 async function open(t) {
@@ -79,4 +79,17 @@ test('a name cannot lead out of the folder and a wrong graph is refused', async 
 test('an address with control characters is refused before it reaches a file or the terminal', async t => {
   const { base } = await open(t)
   for (const path of ['/%1b%5b2J.js', '/%00.js', '/a%0Ab.js', '/%C2%9b2J.js']) assert.equal((await fetch(base + path)).status, 400, path)
+})
+test('opening a broken file says what is wrong and prints nothing from it', async t => {
+  const { folder, call } = await open(t)
+  const printed = t.mock.method(console, 'error', () => {})
+  await writeFile(join(folder, 'gbad.graph.json'), JSON.stringify({ version: '\u001b[2J\u009b2J', nodes: [], edges: [] }))
+  const { status, data } = await call('GET', '/api/graphs/gbad')
+  assert.equal(status, 422)
+  assert.match(data.problem, /version/)
+  assert.ok(!/\p{Cc}/u.test(data.problem))
+  assert.equal(printed.mock.callCount(), 0)
+})
+test('text for the terminal has its control characters written out', () => {
+  assert.equal(printable('a\u001b[2J\u009b\u007f\nb'), 'a\\u001b[2J\\u009b\\u007f\\u000ab')
 })
