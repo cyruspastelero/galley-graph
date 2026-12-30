@@ -76,3 +76,7 @@ test('a name cannot lead out of the folder and a wrong graph is refused', async 
   assert.equal(status, 400)
   assert.match(data.problem, /not a Galley Graph file/)
 })
+test('an address with control characters is refused before it reaches a file or the terminal', async t => {
+  const { base } = await open(t)
+  for (const path of ['/%1b%5b2J.js', '/%00.js', '/a%0Ab.js', '/%C2%9b2J.js']) assert.equal((await fetch(base + path)).status, 400, path)
+})

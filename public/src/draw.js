@@ -69,7 +69,7 @@ export function drawNode(graph, node, { measure, icons }) {
   const words = lines.map((line, i) => recolor(kit.text(center, lineAt(i), line, size), wordColors)).join('')
   // On a solid fill the marker would be the same colour as the shape.
   const accent = isFilled && !(usesPen && graph.pen === 'fine') ? '#ffffff' : color
-  const content = node.icon ? icons[node.icon] ?? '' : ''
+  const content = node.icon && Object.hasOwn(icons, node.icon) ? icons[node.icon] : ''
   const isUnderIcon = usesPen && graph.pen === 'fine' && node.icon && lines.length
   const drawn = isUnderIcon ? moveMarker(shape, color, (lineAt(0) + lineAt(lines.length - 1)) / 2 - node.h / 2) : shape
   return drawn + (content && drawIcon(content, icon.x, icon.y, icon.size, wordInk, accent)) + reletter(words, graph)

@@ -22,7 +22,13 @@ export function createLibrary(tools, store, { open, duplicate, create, removed, 
   }
   function card({ id, title, changed, graph }) {
     const name = title.trim() || 'Untitled graph'
-    const picture = element('span', { className: 'picture', innerHTML: wholeSvg(graph, tools) })
+    const picture = element('span', { className: 'picture' })
+    try {
+      picture.innerHTML = wholeSvg(graph, tools)
+    } catch (error) {
+      // One graph that cannot be drawn must not hide the others.
+      console.error(`Could not draw a preview of ${id}.`, error)
+    }
     picture.style.background = graph.paper
     const main = element('button', { className: 'open', 'aria-current': String(id === store.id) }, picture,
       element('strong', { textContent: name }), element('small', { textContent: when(changed) }))

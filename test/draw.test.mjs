@@ -78,3 +78,9 @@ test('the marker sits behind the words when there is an icon above them', () => 
   const shift = Number(svg.match(/<g transform="translate\(0 ([\d.]+)\)"><path fill="#ffd34b"/)[1])
   assert.ok(shift > 10)
 })
+test('an icon name that every object has draws nothing instead of failing', () => {
+  for (const icon of ['constructor', 'missing']) {
+    const svg = drawNode(emptyGraph(), makeNode('box', { label: 'x', icon }), tools)
+    assert.ok(svg.includes('x') && !svg.includes('native code'))
+  }
+})

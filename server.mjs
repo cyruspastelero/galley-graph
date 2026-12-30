@@ -54,6 +54,8 @@ export function createApp(folder) {
     } catch {
       return send(400, 'Bad address.')
     }
+    // These could also change what the terminal shows when an error is printed.
+    if (/\p{Cc}/u.test(path)) return send(400, 'Bad address.')
     try {
       if (path === '/api/graphs' || path.startsWith('/api/graphs/')) {
         // Another website can send requests here, but it cannot set this header or this host.
@@ -67,7 +69,7 @@ export function createApp(folder) {
     } catch (error) {
       if (error instanceof LibraryError) return sendJson(error.status, { problem: error.message })
       if (error.code === 'ENOENT' || error.code === 'EISDIR') return send(404, 'Not found.')
-      console.error(`${request.method} ${path} failed: ${error.message}`)
+      console.error(`${request.method} ${JSON.stringify(path)} failed: ${error.message}`)
       sendJson(500, { problem: 'Galley Graph could not use its folder. The terminal shows why.' })
     }
   })
