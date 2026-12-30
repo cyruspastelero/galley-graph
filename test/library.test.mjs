@@ -3,8 +3,11 @@ import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readdir, readFile, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { isOurPicture } from '../picture.mjs'
+import { readIcon, wholeSvg } from '../public/src/draw.js'
+import { TEMPLATES } from '../public/src/templates.js'
 import { createApp, printable } from '../server.mjs'
-import { emptyGraph } from '../public/src/model.js'
+import { KINDS, emptyGraph, makeNode } from '../public/src/model.js'
 
 async function open(t, { isDocs = false, folder } = {}) {
   folder ??= await mkdtemp(join(tmpdir(), 'graphs-'))
@@ -142,4 +145,41 @@ test('links in a docs folder cannot make the app read or write outside it', asyn
   await symlink(outside, join(second.folder, 'assets'))
   assert.equal((await second.call('PUT', '/api/graphs/a1', { graph: graph('x'), svg, version: null })).status, 403)
   assert.deepEqual(await readdir(outside), ['secret'])
+})
+
+test('only the tags and attributes Graph draws can be saved in a picture', async t => {
+  const { call } = await open(t, { isDocs: true })
+  const body = inner => `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">${inner}</svg>`
+  const bad = ['<g onclick="x()"></g>', '<image href="http://x.test/a.png"/>', '<a href="javascript:x()"></a>', '<x:script xmlns:x="http://www.w3.org/2000/svg">x</x:script>',
+    '<style>@import "http://x.test"</style>', '<rect fill="url(http://x.test)"/>', '<g style="background:url(http://x.test)"></g>', '<g>', '</g>', '<animate attributeName="href"/>', '<!-- -->', '&x;', '<rect fill=red />']
+  for (const inner of bad) assert.equal((await call('PUT', '/api/graphs/a1', { graph: graph('x'), svg: body(inner), version: null })).status, 400, inner)
+  for (const whole of [`${svg}<script>1</script>`, svg.replace('<svg ', '<svg onload="x()" ')]) assert.equal((await call('PUT', '/api/graphs/a1', { graph: graph('x'), svg: whole, version: null })).status, 400, whole)
+})
+test('every shape, icon and template Graph draws can be saved in a docs folder', async () => {
+  const folder = new URL('../public/assets/icons/', import.meta.url)
+  const icons = {}
+  for (const name of (await readdir(folder)).filter(name => name.endsWith('.svg'))) icons[name.slice(0, -4)] = readIcon(await readFile(new URL(name, folder), 'utf8'))
+  const measure = (text, size) => text.length * size * 0.5
+  const all = { ...emptyGraph(), title: 'A & <b> "c"', nodes: [...Object.keys(icons).map(icon => makeNode('box', { label: 'a & <b> "c" \'d\'', icon })), ...Object.keys(KINDS).map(kind => makeNode(kind, { label: 'x' }))] }
+  const style = '@font-face{font-family:"Patrick Hand";src:url(data:font/woff2;base64,AAAA+/==)}'
+  for (const one of [all, ...TEMPLATES.map(({ build }) => build(measure))]) for (const pen of ['fine', 'brush', 'pencil']) assert.ok(isOurPicture(wholeSvg({ ...one, pen }, { measure, icons }, { style })), `${one.title} ${pen}`)
+})
+test('a folder that became a link to somewhere else is not read, changed or emptied', async t => {
+  const outside = await mkdtemp(join(tmpdir(), 'outside-'))
+  const other = await open(t, { isDocs: true })
+  await other.call('PUT', '/api/graphs/a1', { graph: graph('private'), svg, version: null })
+  await other.call('PUT', '/api/graphs/a2', { graph: graph('private'), svg, version: null })
+  await other.call('DELETE', '/api/graphs/a2')
+  const linked = await open(t, { isDocs: true })
+  await symlink(join(other.folder, 'assets'), join(linked.folder, 'assets'))
+  assert.equal((await linked.call('GET', '/api/graphs/a1')).status, 403)
+  assert.equal((await linked.call('DELETE', '/api/graphs/a1')).status, 403)
+  const trash = await open(t, { isDocs: true })
+  await symlink(join(other.folder, '.galley-graph'), join(trash.folder, '.galley-graph'))
+  assert.equal((await trash.call('POST', '/api/graphs/a2/restore')).status, 403)
+  const entry = await open(t, { isDocs: true })
+  await mkdir(join(entry.folder, '.galley-graph/trash'), { recursive: true })
+  await symlink(join(other.folder, 'assets/a1.graph.svg'), join(entry.folder, '.galley-graph/trash/a1.graph.svg'))
+  assert.equal((await entry.call('POST', '/api/graphs/a1/restore')).status, 403)
+  assert.deepEqual(await readdir(join(other.folder, 'assets')), ['a1.graph.svg'])
 })

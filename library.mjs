@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { access, lstat, mkdir, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { join, sep } from 'node:path'
+import { isOurPicture } from './picture.mjs'
 import { parseGraph } from './public/src/model.js'
 
 export const ID = /^[a-z0-9][a-z0-9-]{0,63}$/
@@ -22,7 +23,7 @@ const plain = {
 const picture = {
   ending: '.graph.svg',
   write(graph, svg) {
-    if (typeof svg !== 'string' || !/^<svg [^>]*>/.test(svg) || /<(script|foreignObject|metadata)\b/i.test(svg)) throw new LibraryError(400, 'The picture of this graph is missing or not a plain SVG.')
+    if (!isOurPicture(svg)) throw new LibraryError(400, 'The picture of this graph is missing or not a plain SVG.')
     return svg.replace(/^<svg [^>]*>/, opening => `${opening}${OPENING}${hide(JSON.stringify(graph))}${CLOSING}`) + '\n'
   },
   read(text) {
@@ -40,10 +41,18 @@ export function openLibrary({ folder: home, isDocs = false }) {
   const trash = isDocs ? join(hidden, 'trash') : join(home, 'trash')
   const pathOf = (id, place = folder) => join(place, id + format.ending)
   // A docs folder can come from somebody else, and a link in it could lead anywhere.
+  const checkFolder = async place => {
+    try {
+      const [real, top] = await Promise.all([realpath(place), realpath(home)])
+      if (real !== top && !real.startsWith(top + sep)) throw new LibraryError(403, `${place} is a link that leads out of the folder.`)
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+  }
   const makeFolder = async place => {
+    await checkFolder(place)
     await mkdir(place, { recursive: true })
-    const [real, top] = await Promise.all([realpath(place), realpath(home)])
-    if (real !== top && !real.startsWith(top + sep)) throw new LibraryError(403, `${place} is a link that leads out of the folder.`)
+    await checkFolder(place)
   }
   // Saves take turns, so checking the version and writing cannot be split by another save.
   let turn = Promise.resolve()
@@ -52,14 +61,15 @@ export function openLibrary({ folder: home, isDocs = false }) {
     turn = result.catch(() => {})
     return result
   }
-  const readText = async id => {
+  const readText = async (id, place = folder) => {
+    await checkFolder(place)
     try {
-      if (!(await lstat(pathOf(id))).isFile()) throw new LibraryError(403, 'It is a link or a folder, not a file.')
-      return await readFile(pathOf(id), 'utf8')
+      if (!(await lstat(pathOf(id, place))).isFile()) throw new LibraryError(403, 'It is a link or a folder, not a file.')
+      return await readFile(pathOf(id, place), 'utf8')
     } catch (error) {
       if (error.code === 'ENOENT') return null
       if (error instanceof LibraryError) throw error
-      throw new Error(`Could not read ${pathOf(id)}: ${error.message}`, { cause: error })
+      throw new Error(`Could not read ${pathOf(id, place)}: ${error.message}`, { cause: error })
     }
   }
 
@@ -119,11 +129,8 @@ export function openLibrary({ folder: home, isDocs = false }) {
     }),
     restore: id => inTurn(async () => {
       if (await readText(id) !== null) throw new LibraryError(409, 'That graph is already in the folder.')
-      try {
-        await access(pathOf(id, trash))
-      } catch {
-        throw new LibraryError(404, 'That graph is not in the trash.')
-      }
+      if (await readText(id, trash) === null) throw new LibraryError(404, 'That graph is not in the trash.')
+      await makeFolder(folder)
       await rename(pathOf(id, trash), pathOf(id))
       return {}
     })

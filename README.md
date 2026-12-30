@@ -71,7 +71,7 @@ The app is plain JavaScript with no dependencies and no build step.
 npm test
 ```
 
-`public/src` holds the app, `library.mjs` the folder of graphs and `server.mjs` the local server, which only listens on your own computer. Set `PORT` to use another port.
+`public/src` holds the app, `library.mjs` the folder of graphs, `picture.mjs` the check on saved pictures and `server.mjs` the local server, which only listens on your own computer. Set `PORT` to use another port.
 
 ## License
 
