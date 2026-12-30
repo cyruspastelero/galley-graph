@@ -14,7 +14,13 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
 }
 
-async function fontStyle(font) {
+const styles = new Map()
+/** Loads a font once. A failed load is tried again next time. */
+function fontStyle(font) {
+  if (!styles.has(font)) styles.set(font, loadStyle(font).catch(error => { styles.delete(font); throw error }))
+  return styles.get(font)
+}
+async function loadStyle(font) {
   const response = await fetch(FONT_FILES[font])
   if (!response.ok) throw new Error(`Could not load the ${font} font (${response.status}).`)
   const bytes = new Uint8Array(await response.arrayBuffer())
@@ -23,7 +29,7 @@ async function fontStyle(font) {
 }
 
 // The font travels inside the file, so the drawing looks the same everywhere.
-const svgText = async (graph, tools) => wholeSvg(graph, tools, { style: await fontStyle(fontOf(graph)) })
+export const svgText = async (graph, tools) => wholeSvg(graph, tools, { style: await fontStyle(fontOf(graph)) })
 
 async function pngBlob(graph, tools) {
   const picture = new Image()

@@ -1,6 +1,6 @@
 import { listen, openWriter, snap } from './canvas.js'
 import { readIcon } from './draw.js'
-import { copyPng, saveFile, savePng, saveSvg } from './files.js'
+import { copyPng, svgText, saveFile, savePng, saveSvg } from './files.js'
 import { edgePoints, graphBounds, middleOf, nodeById } from './geometry.js'
 import { tidy } from './layout.js'
 import { createLibrary } from './library.js'
@@ -53,7 +53,7 @@ async function run(tools) {
       draw()
       say('This graph changed in another tab. Your version is now a copy.')
     }
-  })
+  }, graph => svgText(graph, tools))
   store.use(history.present)
   // A failure is already on screen, and the store tries again by itself.
   const save = () => { clearTimeout(saveTimer); store.set(history.present); return store.flush().catch(() => {}) }
@@ -191,6 +191,12 @@ async function run(tools) {
     open: () => $('file').click(), save: () => saveFile(history.present),
     png: attempt(() => savePng(history.present, tools)), svg: attempt(() => saveSvg(history.present, tools)),
     'copy-png': attempt(() => copyPng(history.present, tools), 'Picture copied.'),
+    'doc-link': attempt(async () => {
+      await save()
+      if (!store.id) throw new Error('Change something first, so the graph has a file to link to.')
+      const name = history.present.title.replace(/[\\[\]\n]/g, ' ').trim() || 'Graph'
+      await navigator.clipboard.writeText(`![${name}](assets/${store.id}.graph.svg)`)
+    }, 'Link copied. Paste it into a doc at the top of the folder. From a subfolder, start it with ../'),
     mermaid: attempt(() => navigator.clipboard.writeText('```mermaid\n' + toMermaid(history.present) + '```\n'), 'Mermaid copied. Paste it into a Galley doc.')
   }
   for (const [id, onClick] of Object.entries(buttons)) $(id).addEventListener('click', onClick)
@@ -282,6 +288,7 @@ async function run(tools) {
     }
   })
   listen(app, canvas)
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !store.isKept(history.present)) save() })
   window.addEventListener('pagehide', () => { app.finishWriting(); store.set(history.present); store.leave() })
 
   let recovered = null
@@ -291,6 +298,7 @@ async function run(tools) {
     say(`Unsaved changes are still in this browser, but they could not be saved. ${error.message}`, true)
   }
   const { graphs } = await store.list()
+  $('doc-link').hidden = !store.isDocs
   const id = [recovered, location.hash.slice(1), graphs[0]?.id].find(wanted => graphs.some(graph => graph.id === wanted))
   if (id) await openGraph(id)
   else await show(TEMPLATES[0].build(measure))

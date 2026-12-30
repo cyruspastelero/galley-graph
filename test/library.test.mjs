@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createApp, printable } from '../server.mjs'
 import { emptyGraph } from '../public/src/model.js'
 
-async function open(t) {
-  const folder = await mkdtemp(join(tmpdir(), 'graphs-'))
-  const server = createApp(folder)
+async function open(t, { isDocs = false, folder } = {}) {
+  folder ??= await mkdtemp(join(tmpdir(), 'graphs-'))
+  const server = createApp({ folder, isDocs })
   await new Promise(done => server.listen(0, '127.0.0.1', done))
   t.after(() => server.close())
   const base = `http://127.0.0.1:${server.address().port}`
@@ -92,4 +92,54 @@ test('opening a broken file says what is wrong and prints nothing from it', asyn
 })
 test('text for the terminal has its control characters written out', () => {
   assert.equal(printable('a\u001b[2J\u009b\u007f\nb'), 'a\\u001b[2J\\u009b\\u007f\\u000ab')
+})
+
+const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><title>x</title></svg>'
+test('in a docs folder a graph is a picture that can be opened and changed again', async t => {
+  const { folder, call } = await open(t, { isDocs: true })
+  const tricky = graph('A < B & "C" </metadata> ]]>')
+  const saved = await call('PUT', '/api/graphs/order-flow-ab12', { graph: tricky, svg, version: null })
+  assert.equal(saved.status, 200)
+  const text = await readFile(join(folder, 'assets/order-flow-ab12.graph.svg'), 'utf8')
+  assert.ok(text.startsWith('<svg ') && text.trimEnd().endsWith('</svg>') && text.match(/<\/metadata>/g).length === 1)
+  assert.deepEqual((await call('GET', '/api/graphs/order-flow-ab12')).data.graph, tricky)
+  assert.equal((await call('GET', '/api/graphs')).data.graphs[0].title, tricky.title)
+})
+test('a docs folder keeps deleted graphs out of the docs and out of Git', async t => {
+  const { folder, call } = await open(t, { isDocs: true })
+  await call('PUT', '/api/graphs/a1', { graph: graph('x'), svg, version: null })
+  await call('DELETE', '/api/graphs/a1')
+  assert.deepEqual(await readdir(join(folder, 'assets')), [])
+  assert.equal(await readFile(join(folder, '.galley-graph/.gitignore'), 'utf8'), '*\n')
+  assert.equal((await call('POST', '/api/graphs/a1/restore')).status, 200)
+})
+test('a docs folder without a picture, or with a script in it, is refused', async t => {
+  const { call } = await open(t, { isDocs: true })
+  for (const bad of [undefined, '<p>', svg.replace('<title>', '<script>1</script><title>')]) {
+    assert.equal((await call('PUT', '/api/graphs/a1', { graph: graph('x'), svg: bad, version: null })).status, 400)
+  }
+})
+test('a picture that is not one of ours is left alone', async t => {
+  const { folder, call } = await open(t, { isDocs: true })
+  await mkdir(join(folder, 'assets'))
+  await writeFile(join(folder, 'assets/logo.svg'), svg)
+  await writeFile(join(folder, 'assets/other.graph.svg'), svg)
+  const { data } = await call('GET', '/api/graphs')
+  assert.equal(data.graphs.length, 0)
+  assert.equal(data.broken.length, 1)
+  assert.equal((await call('PUT', '/api/graphs/other', { graph: graph('x'), svg, version: null })).status, 409)
+})
+test('links in a docs folder cannot make the app read or write outside it', async t => {
+  const outside = await mkdtemp(join(tmpdir(), 'outside-'))
+  const { folder, call } = await open(t, { isDocs: true })
+  await call('PUT', '/api/graphs/mine', { graph: graph('x'), svg, version: null })
+  await writeFile(join(outside, 'secret'), 'secret')
+  await symlink(join(outside, 'secret'), join(folder, 'assets/linked.graph.svg'))
+  const { data } = await call('GET', '/api/graphs')
+  assert.deepEqual([data.graphs.length, data.broken.length], [1, 1])
+  assert.match(data.broken[0].problem, /link/)
+  const second = await open(t, { isDocs: true })
+  await symlink(outside, join(second.folder, 'assets'))
+  assert.equal((await second.call('PUT', '/api/graphs/a1', { graph: graph('x'), svg, version: null })).status, 403)
+  assert.deepEqual(await readdir(outside), ['secret'])
 })

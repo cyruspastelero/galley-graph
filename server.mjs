@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { realpathSync } from 'node:fs'
+import { realpathSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, join, normalize, resolve, sep } from 'node:path'
@@ -41,12 +41,12 @@ async function answer(library, request, path) {
   if (method === 'GET') return library.read(id)
   if (method === 'DELETE') return library.remove(id)
   if (method !== 'PUT') throw new LibraryError(405, 'That is not supported.')
-  const { graph, version } = await bodyOf(request)
-  return library.save(id, graph, version ?? null)
+  const { graph, version, svg } = await bodyOf(request)
+  return library.save(id, graph, version ?? null, svg)
 }
 
-export function createApp(folder) {
-  const library = openLibrary(folder)
+export function createApp(place) {
+  const library = openLibrary(place)
   return createServer(async (request, response) => {
     const send = (status, body, type = 'text/plain; charset=utf-8') =>
       response.writeHead(status, { 'content-type': type, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }).end(body)
@@ -81,19 +81,29 @@ export function createApp(folder) {
 function start() {
   const port = Number(process.env.PORT ?? 4480)
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`PORT must be a number from 1 to 65535, not "${process.env.PORT}".`)
-  const folder = resolve(process.env.GRAPHS_DIR || fileURLToPath(new URL('./graphs', import.meta.url)))
-  const server = createApp(folder)
+  const [docs, ...rest] = process.argv.slice(2).filter(word => !word.startsWith('--'))
+  if (rest.length) throw new Error('Name one docs folder. Put quotes around it if its name has spaces.')
+  if (docs && !statSync(docs, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`There is no folder "${docs}".`)
+  const folder = resolve(docs || process.env.GRAPHS_DIR || fileURLToPath(new URL('./graphs', import.meta.url)))
+  const server = createApp({ folder, isDocs: Boolean(docs) })
   server.on('error', error => {
     console.error(error.code === 'EADDRINUSE' ? `Port ${port} is busy. Galley Graph may already be open at http://127.0.0.1:${port}. Or run: PORT=4481 npm start` : error.message)
     process.exitCode = 1
   })
   server.listen(port, '127.0.0.1', () => {
     const url = `http://127.0.0.1:${port}`
-    console.log(`Galley Graph is open at ${url}. Graphs are kept in ${folder}. Press Ctrl+C to stop.`)
+    console.log(`Galley Graph is open at ${url}. Graphs are kept in ${docs ? join(folder, 'assets') : folder}. Press Ctrl+C to stop.`)
     if (!process.argv.includes('--open')) return
     const command = { darwin: 'open', win32: 'explorer' }[process.platform] ?? 'xdg-open'
     spawn(command, [url], { stdio: 'ignore' }).on('error', error => console.error(`Could not open a browser: ${error.message}`))
   })
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) start()
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    start()
+  } catch (error) {
+    console.error(error.message)
+    process.exitCode = 1
+  }
+}
