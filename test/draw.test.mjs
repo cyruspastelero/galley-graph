@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { addEdge, addNode, emptyGraph, KINDS, makeNode, PENS } from '../public/src/model.js'
+import { membersOf } from '../public/src/geometry.js'
 import { drawEdge, drawNode, readIcon, wholeSvg } from '../public/src/draw.js'
 import { fitNode, wrap } from '../public/src/lettering.js'
 import { toMermaid } from '../public/src/mermaid.js'
@@ -77,6 +78,18 @@ test('the marker sits behind the words when there is an icon above them', () => 
   const svg = drawNode(emptyGraph(), makeNode('box', { label: 'Worker', icon: 'robot', fill: 'pen', h: 90 }), tools)
   const shift = Number(svg.match(/<g transform="translate\(0 ([\d.]+)\)"><path fill="#ffd34b"/)[1])
   assert.ok(shift > 10)
+})
+test('every template is tidy: nothing overlaps and each group holds only its own steps', () => {
+  const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+  assert.equal(new Set(TEMPLATES.map(({ name }) => name)).size, TEMPLATES.length)
+  for (const { name, build, groups } of TEMPLATES) {
+    const graph = build(measure)
+    const parts = graph.nodes.filter(node => node.kind !== 'frame'), frames = graph.nodes.filter(node => node.kind === 'frame')
+    parts.forEach((a, i) => parts.slice(i + 1).forEach(b => assert.ok(!overlap(a, b), `${name}: ${a.label} and ${b.label}`)))
+    frames.forEach((a, i) => frames.slice(i + 1).forEach(b => assert.ok(!overlap(a, b), `${name}: ${a.label} and ${b.label}`)))
+    assert.deepEqual(frames.map(frame => [frame.label, membersOf(graph, frame).size]), groups, name)
+    for (const part of parts) for (const frame of frames) assert.equal(overlap(part, frame), membersOf(graph, frame).has(part.id), `${name}: ${part.label} in ${frame.label}`)
+  }
 })
 test('an icon name that every object has draws nothing instead of failing', () => {
   for (const icon of ['constructor', 'missing']) {

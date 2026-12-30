@@ -1,4 +1,4 @@
-import { defaultColor, drawNode, inkOn } from './draw.js'
+import { defaultColor, drawNode, inkOn, wholeSvg } from './draw.js'
 import { emptyGraph, FONTS, KINDS, makeNode, PENS } from './model.js'
 import { fontOf, sizeOf } from './lettering.js'
 import { TEMPLATES } from './templates.js'
@@ -116,6 +116,13 @@ export function drawPalette(root, tools, catalogue, { onAdd, onDrag }) {
     heading('Icons'), search, none, ...groups.map(({ box }) => box))
 }
 
+const previews = new Map()
+function templateTile({ name, build }, tools, act) {
+  if (!previews.has(name)) previews.set(name, wholeSvg(build(tools.measure), tools, { margin: 16 }))
+  return element('button', { className: 'template', 'data-key': `start-${name}`, onclick: () => act.start(build) },
+    element('span', { innerHTML: previews.get(name), 'aria-hidden': 'true' }), name)
+}
+
 function graphPanel(graph, tools, act) {
   const pens = PENS.map(pen => element('button', {
     className: 'tile', title: pen, 'aria-label': `${pen} pen`, 'data-key': `pen-${pen}`, 'aria-pressed': String(graph.pen === pen),
@@ -130,7 +137,7 @@ function graphPanel(graph, tools, act) {
     heading('Pen'), element('div', { className: 'tiles' }, ...pens),
     heading('Lettering'), element('div', { className: 'tiles icons' }, ...fonts),
     heading('Paper'), swatches('paper', PAPERS, graph.paper, (paper, merge) => act.graph({ paper }, merge)),
-    heading('New graph from'), ...TEMPLATES.map(({ name, build }) => element('button', { className: 'wide', textContent: name, 'data-key': `start-${name}`, onclick: () => act.start(build) })),
+    heading('New graph from'), ...TEMPLATES.map(template => templateTile(template, tools, act)),
     heading('Shortcuts'), element('p', { className: 'hint', textContent: 'Click a blue + for a connected step. Drag it to join two shapes. Hold Space to move around, and Shift to select more. ⌘C, ⌘V and ⌘D copy, paste and duplicate.' })
   ]
 }
